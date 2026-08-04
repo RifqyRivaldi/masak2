@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>👨‍🍳 Chef Master · Game Memasak Premium</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #0a0a12;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .game-wrapper {
+            background: linear-gradient(180deg, #1a1218, #0d0810);
+            border-radius: 32px;
+            padding: 16px 16px 20px;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.95), 0 0 120px rgba(200, 100, 50, 0.08);
+            border: 1px solid rgba(255,255,255,0.04);
+            max-width: 480px;
+            width: 100%;
+            margin: 8px;
+            position: relative;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 4px 12px 4px;
+            color: rgba(255,255,255,0.7);
+            font-size: 12px;
+            font-weight: 500;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .game-header .stat {
+            background: rgba(255,255,255,0.04);
+            padding: 5px 14px;
+            border-radius: 30px;
+            border: 1px solid rgba(255,255,255,0.05);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+        }
+        .game-header .stat span { font-weight: 700; }
+        .stat .gold { color: #ffd700; }
+        .stat .star { color: #ff6bc8; }
+        .stat .lvl { color: #6bc8ff; }
+        .stat .hp { color: #ff6b6b; }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 460 / 700;
+            background: #0a080a;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.04);
+            box-shadow: inset 0 0 80px rgba(0,0,0,0.5);
+            touch-action: none;
+            cursor: pointer;
+        }
+
+        .game-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.06);
+            color: rgba(255,255,255,0.5);
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(4px);
+            touch-action: manipulation;
+            text-align: center;
+            flex: 1;
+            min-width: 50px;
+            letter-spacing: 0.3px;
+        }
+        .control-btn:hover { background: rgba(255,255,255,0.08); }
+        .control-btn:active { transform: scale(0.94); background: rgba(255,255,255,0.1); }
+        .control-btn.primary {
+            background: linear-gradient(135deg, #f5a842, #e88a3a);
+            border-color: #f5a842;
+            color: #0a0a12;
+            font-weight: 700;
+            flex: 2;
+            box-shadow: 0 4px 20px rgba(245, 168, 66, 0.2);
+        }
+        .control-btn.primary:active { opacity: 0.7; transform: scale(0.95); }
+        .control-btn i { margin-right: 5px; }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            animation: fadeIn 0.35s ease;
+        }
+        .modal-overlay.active { display: flex; }
+
+        .modal-content {
+            background: linear-gradient(180deg, rgba(25, 18, 25, 0.98), rgba(15, 10, 18, 0.98));
+            border-radius: 36px;
+            max-width: 380px;
+            width: 100%;
+            padding: 32px 24px 28px;
+            border: 1px solid rgba(255,255,255,0.06);
+            box-shadow: 0 40px 80px rgba(0,0,0,0.9);
+            text-align: center;
+        }
+        .modal-content .icon-big { font-size: 56px; margin-bottom: 6px; }
+        .modal-content h2 { color: #f0edff; font-size: 26px; font-weight: 700; }
+        .modal-content .sub { color: rgba(200,195,230,0.4); font-size: 13px; margin-bottom: 14px; }
+
+        .modal-content .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin: 12px 0 18px;
+        }
+        .modal-content .stat-box {
+            background: rgba(255,255,255,0.03);
+            border-radius: 16px;
+            padding: 10px 4px;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        .modal-content .stat-box .num { font-size: 22px; font-weight: 700; display: block; }
+        .modal-content .stat-box .label { font-size: 9px; color: rgba(200,195,230,0.3); text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .modal-btn {
+            background: linear-gradient(135deg, #f5a842, #e88a3a);
+            border: none;
+            padding: 14px 32px;
+            border-radius: 60px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #0a0a12;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            touch-action: manipulation;
+            box-shadow: 0 4px 25px rgba(245, 168, 66, 0.25);
+        }
+        .modal-btn:active { transform: scale(0.96); opacity: 0.8; }
+        .modal-btn i { margin-right: 8px; }
+        .modal-btn.secondary {
+            background: rgba(255,255,255,0.05);
+            color: rgba(255,255,255,0.4);
+            margin-top: 8px;
+            font-size: 13px;
+            padding: 10px;
+            box-shadow: none;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @media (max-width: 400px) {
+            .game-wrapper { padding: 10px 10px 14px; border-radius: 22px; }
+            .game-header { font-size: 10px; padding: 0 2px 6px 2px; }
+            .game-header .stat { padding: 3px 8px; font-size: 10px; }
+            .control-btn { font-size: 10px; padding: 6px 10px; }
+            .modal-content { padding: 22px 16px 20px; }
+            .modal-content .stats-grid { gap: 4px; }
+            .modal-content .stat-box .num { font-size: 18px; }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) {
+            .game-wrapper { max-width: 340px; padding: 6px 8px 8px; }
+            .game-header { padding: 0 2px 4px 2px; font-size: 9px; }
+            .game-header .stat { padding: 2px 6px; font-size: 9px; }
+            .game-controls { margin-top: 6px; gap: 4px; }
+            .control-btn { font-size: 9px; padding: 4px 8px; }
+            canvas { aspect-ratio: 460 / 600; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+    <!-- Header Stats -->
+    <div class="game-header">
+        <div class="stat">💰 <span class="gold" id="goldDisplay">0</span></div>
+        <div class="stat">⭐ <span class="star" id="starDisplay">0</span></div>
+        <div class="stat">🏆 Lv.<span id="levelDisplay">1</span></div>
+        <div class="stat">❤️ <span class="hp" id="hpDisplay">5</span></div>
+        <div class="stat">⏱️ <span id="timerDisplay">60</span>s</div>
+    </div>
+
+    <!-- Canvas Game -->
+    <canvas id="gameCanvas" width="460" height="700"></canvas>
+
+    <!-- Controls -->
+    <div class="game-controls">
+        <button class="control-btn" id="pauseBtn"><i class="fas fa-pause"></i> Jeda</button>
+        <button class="control-btn primary" id="restartBtn"><i class="fas fa-undo"></i> Mulai</button>
+        <button class="control-btn" id="actionBtn"><i class="fas fa-utensils"></i> Tambah Bahan</button>
+        <button class="control-btn" id="hintBtn"><i class="fas fa-book-open"></i> Resep</button>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="gameOverModal">
+    <div class="modal-content">
+        <div class="icon-big">😢</div>
+        <h2>Waktu Habis!</h2>
+        <div class="sub">Restoran harus tutup...</div>
+        <div class="stats-grid">
+            <div class="stat-box"><span class="num" id="finalGold" style="color:#ffd700;">0</span><span class="label">Emas</span></div>
+            <div class="stat-box"><span class="num" id="finalStars" style="color:#ff6bc8;">0</span><span class="label">Bintang</span></div>
+            <div class="stat-box"><span class="num" id="finalLevel" style="color:#6bc8ff;">1</span><span class="label">Level</span></div>
+        </div>
+        <button class="modal-btn" id="playAgainBtn"><i class="fas fa-play"></i> Masak Lagi</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="levelCompleteModal">
+    <div class="modal-content">
+        <div class="icon-big">🎉</div>
+        <h2>Level Selesai!</h2>
+        <div class="sub">Semua pesanan terpenuhi dengan sempurna!</div>
+        <div class="stats-grid">
+            <div class="stat-box"><span class="num" id="lvGold" style="color:#ffd700;">0</span><span class="label">Emas</span></div>
+            <div class="stat-box"><span class="num" id="lvStars" style="color:#ff6bc8;">0</span><span class="label">Bintang</span></div>
+            <div class="stat-box"><span class="num" id="lvNewLevel" style="color:#6bc8ff;">2</span><span class="label">Level Baru</span></div>
+        </div>
+        <button class="modal-btn" id="nextLevelBtn"><i class="fas fa-forward"></i> Level Selanjutnya</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="recipeModal">
+    <div class="modal-content">
+        <div class="icon-big">📖</div>
+        <h2>Buku Resep</h2>
+        <div class="sub">Koleksi resep premium dengan bahan jelas</div>
+        <div id="recipeList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;font-size:11px;color:rgba(200,195,230,0.6);margin-bottom:14px;max-height:320px;overflow-y:auto;padding:4px;"></div>
+        <button class="modal-btn secondary" id="closeRecipeBtn"><i class="fas fa-times"></i> Tutup</button>
+    </div>
+</div>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+<script>
+    // ================================================================
+    //  👨‍🍳 CHEF MASTER - Game Memasak Premium
+    //  AUTO-COOKING: Bahan lengkap → otomatis matang!
+    //  Rating tinggi: Efisien, mulus, tampilan premium
+    // ================================================================
+
+    (function() {
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const goldSpan = document.getElementById('goldDisplay');
+        const starSpan = document.getElementById('starDisplay');
+        const levelSpan = document.getElementById('levelDisplay');
+        const hpSpan = document.getElementById('hpDisplay');
+        const timerSpan = document.getElementById('timerDisplay');
+
+        const CANVAS_W = 460;
+        const CANVAS_H = 700;
+        canvas.width = CANVAS_W;
+        canvas.height = CANVAS_H;
+
+        // ========== RESEP ==========
+        const RECIPES = [
+            { id: 'burger', name: 'Burger Premium', ingredients: ['roti', 'daging', 'selada', 'keju', 'tomat'], emoji: '🍔', time: 10, gold: 20, stars: 2 },
+            { id: 'pizza', name: 'Pizza Margherita', ingredients: ['roti', 'keju', 'tomat', 'sayur', 'daging'], emoji: '🍕', time: 12, gold: 25, stars: 2 },
+            { id: 'pasta', name: 'Pasta Carbonara', ingredients: ['pasta', 'telur', 'keju', 'daging', 'sayur'], emoji: '🍝', time: 11, gold: 22, stars: 2 },
+            { id: 'sushi', name: 'Sushi Deluxe', ingredients: ['nasi', 'ikan', 'rumput', 'sayur', 'telur'], emoji: '🍣', time: 9, gold: 28, stars: 3 },
+            { id: 'ramen', name: 'Ramen Special', ingredients: ['mie', 'daging', 'telur', 'sayur', 'rumput'], emoji: '🍜', time: 10, gold: 25, stars: 3 },
+            { id: 'steak', name: 'Steak Wagyu', ingredients: ['daging', 'kentang', 'sayur', 'keju', 'tomat'], emoji: '🥩', time: 14, gold: 35, stars: 3 },
+            { id: 'salad', name: 'Salad Bowl', ingredients: ['sayur', 'tomat', 'keju', 'telur', 'buah'], emoji: '🥗', time: 6, gold: 15, stars: 1 },
+            { id: 'taco', name: 'Taco Fiesta', ingredients: ['roti', 'daging', 'keju', 'sayur', 'tomat'], emoji: '🌮', time: 8, gold: 18, stars: 2 },
+            { id: 'cake', name: 'Cake Chocolate', ingredients: ['tepung', 'telur', 'gula', 'susu', 'buah'], emoji: '🍰', time: 12, gold: 28, stars: 3 },
+            { id: 'icecream', name: 'Ice Cream', ingredients: ['susu', 'gula', 'buah', 'telur'], emoji: '🍦', time: 5, gold: 12, stars: 1 },
+            { id: 'smoothie', name: 'Smoothie Bowl', ingredients: ['buah', 'susu', 'gula', 'sayur'], emoji: '🥤', time: 4, gold: 10, stars: 1 },
+            { id: 'fish', name: 'Grilled Fish', ingredients: ['ikan', 'sayur', 'kentang', 'keju', 'tomat'], emoji: '🐟', time: 13, gold: 30, stars: 3 },
+            { id: 'omelette', name: 'Omelette', ingredients: ['telur', 'keju', 'sayur', 'daging', 'tomat'], emoji: '🍳', time: 6, gold: 16, stars: 2 },
+            { id: 'sandwich', name: 'Sandwich', ingredients: ['roti', 'daging', 'keju', 'selada', 'tomat'], emoji: '🥪', time: 5, gold: 14, stars: 1 },
+            { id: 'friedrice', name: 'Nasi Goreng', ingredients: ['nasi', 'telur', 'daging', 'sayur', 'tomat'], emoji: '🍚', time: 7, gold: 18, stars: 2 },
+            { id: 'maki', name: 'Maki Roll', ingredients: ['nasi', 'ikan', 'rumput', 'sayur', 'telur'], emoji: '🍱', time: 8, gold: 22, stars: 2 },
+            { id: 'tempura', name: 'Tempura', ingredients: ['ikan', 'tepung', 'telur', 'sayur', 'kentang'], emoji: '🍤', time: 10, gold: 24, stars: 2 },
+            { id: 'gyoza', name: 'Gyoza', ingredients: ['daging', 'tepung', 'sayur', 'telur', 'rumput'], emoji: '🥟', time: 8, gold: 20, stars: 2 },
+            { id: 'pancake', name: 'Pancake', ingredients: ['tepung', 'telur', 'susu', 'gula', 'buah'], emoji: '🥞', time: 6, gold: 16, stars: 2 },
+            { id: 'waffle', name: 'Waffle', ingredients: ['tepung', 'telur', 'susu', 'gula', 'buah'], emoji: '🧇', time: 7, gold: 18, stars: 2 },
+            { id: 'donut', name: 'Donut', ingredients: ['tepung', 'telur', 'susu', 'gula', 'buah'], emoji: '🍩', time: 6, gold: 15, stars: 1 },
+        ];
+
+        // ========== BAHAN ==========
+        const INGREDIENTS = [
+            { id: 'roti', name: 'Roti', emoji: '🍞' },
+            { id: 'daging', name: 'Daging', emoji: '🥩' },
+            { id: 'selada', name: 'Selada', emoji: '🥬' },
+            { id: 'keju', name: 'Keju', emoji: '🧀' },
+            { id: 'tomat', name: 'Tomat', emoji: '🍅' },
+            { id: 'pasta', name: 'Pasta', emoji: '🍝' },
+            { id: 'nasi', name: 'Nasi', emoji: '🍚' },
+            { id: 'ikan', name: 'Ikan', emoji: '🐟' },
+            { id: 'rumput', name: 'Rumput Laut', emoji: '🌿' },
+            { id: 'mie', name: 'Mie', emoji: '🍜' },
+            { id: 'telur', name: 'Telur', emoji: '🥚' },
+            { id: 'kentang', name: 'Kentang', emoji: '🥔' },
+            { id: 'sayur', name: 'Sayuran', emoji: '🥗' },
+            { id: 'tepung', name: 'Tepung', emoji: '🌾' },
+            { id: 'gula', name: 'Gula', emoji: '🍬' },
+            { id: 'susu', name: 'Susu', emoji: '🥛' },
+            { id: 'buah', name: 'Buah', emoji: '🍎' },
+        ];
+
+        const ingredientMap = {};
+        INGREDIENTS.forEach(i => ingredientMap[i.id] = i.emoji);
+
+        // ========== GAME STATE ==========
+        let game = {
+            running: false,
+            paused: false,
+            gold: 0,
+            stars: 0,
+            level: 1,
+            timer: 60,
+            maxTimer: 60,
+            hp: 5,
+            maxHp: 5,
+            orders: [],
+            maxOrders: 4,
+            orderTimer: 0,
+            orderInterval: 65,
+            cooking: null,
+            ingredients: INGREDIENTS.map(i => i.id),
+            particles: [],
+            notifications: [],
+            completedOrders: 0,
+            failedOrders: 0,
+            totalOrders: 0,
+            frame: 0,
+            chef: {
+                x: CANVAS_W / 2,
+                y: CANVAS_H - 180,
+                targetX: CANVAS_W / 2,
+                targetY: CANVAS_H - 180,
+                angle: 0,
+                walkCycle: 0,
+                armAngle: 0,
+                cookingAnim: 0,
+                holding: null,
+                emotion: '😊',
+                blink: 0,
+                hatBounce: 0
+            },
+            score: 0,
+            combos: 0,
+            maxCombo: 0
+        };
+
+        // ========== FUNGSI ==========
+        function startGame() {
+            game.running = true;
+            game.paused = false;
+            game.gold = 0;
+            game.stars = 0;
+            game.level = 1;
+            game.timer = 60;
+            game.maxTimer = 60;
+            game.hp = 5;
+            game.maxHp = 5;
+            game.orders = [];
+            game.orderTimer = 0;
+            game.orderInterval = 65;
+            game.cooking = null;
+            game.particles = [];
+            game.notifications = [];
+            game.completedOrders = 0;
+            game.failedOrders = 0;
+            game.totalOrders = 0;
+            game.frame = 0;
+            game.score = 0;
+            game.combos = 0;
+            game.maxCombo = 0;
+            game.chef.x = CANVAS_W / 2;
+            game.chef.y = CANVAS_H - 180;
+            game.chef.targetX = CANVAS_W / 2;
+            game.chef.targetY = CANVAS_H - 180;
+            game.chef.holding = null;
+            game.chef.emotion = '😊';
+            game.chef.blink = 0;
+            document.getElementById('gameOverModal').classList.remove('active');
+            document.getElementById('levelCompleteModal').classList.remove('active');
+            document.getElementById('pauseBtn').textContent = '⏸ Jeda';
+            updateUI();
+        }
+
+        function gameOver() {
+            game.running = false;
+            document.getElementById('finalGold').textContent = game.gold;
+            document.getElementById('finalStars').textContent = game.stars;
+            document.getElementById('finalLevel').textContent = game.level;
+            document.getElementById('gameOverModal').classList.add('active');
+        }
+
+        function levelComplete() {
+            game.running = false;
+            const goldReward = 30 + game.level * 12;
+            const starReward = 5 + game.level * 3;
+            game.gold += goldReward;
+            game.stars += starReward;
+            document.getElementById('lvGold').textContent = goldReward;
+            document.getElementById('lvStars').textContent = starReward;
+            document.getElementById('lvNewLevel').textContent = game.level + 1;
+            document.getElementById('levelCompleteModal').classList.add('active');
+            updateUI();
+        }
+
+        function nextLevel() {
+            document.getElementById('levelCompleteModal').classList.remove('active');
+            game.level++;
+            game.timer = Math.min(90, 60 + game.level * 2);
+            game.maxTimer = game.timer;
+            game.orders = [];
+            game.orderInterval = Math.max(28, 65 - game.level * 2);
+            game.orderTimer = 0;
+            game.completedOrders = 0;
+            game.failedOrders = 0;
+            game.totalOrders = 0;
+            game.hp = Math.min(game.maxHp + 2, 10);
+            game.maxHp = game.hp;
+            game.cooking = null;
+            game.running = true;
+            updateUI();
+        }
+
+        function generateOrder() {
+            if (game.orders.length >= game.maxOrders + Math.floor(game.level / 2)) return;
+            let available = RECIPES;
+            if (game.level < 3) available = RECIPES.filter(r => r.stars <= 2);
+            else if (game.level < 5) available = RECIPES.filter(r => r.stars <= 3);
+            
+            const recipe = available[Math.floor(Math.random() * available.length)];
+            const timeLimit = Math.max(14, recipe.time + 5 - Math.floor(game.level / 2));
+            
+            game.orders.push({
+                id: Date.now() + Math.random(),
+                recipeId: recipe.id,
+                name: recipe.name,
+                emoji: recipe.emoji,
+                ingredients: [...recipe.ingredients],
+                timeLimit: timeLimit,
+                timeLeft: timeLimit,
+                goldReward: recipe.gold + Math.floor(game.level * 1.5),
+                starReward: recipe.stars,
+                status: 'waiting'
+            });
+            game.totalOrders++;
+            addNotification(`📝 ${recipe.emoji} ${recipe.name}`, '#ffd700');
+        }
+
+        function addNotification(text, color = '#6bc8ff') {
+            game.notifications.push({ text, color, life: 90, maxLife: 90, y: CANVAS_H / 2 - 60 });
+        }
+
+        function startCooking(recipeId) {
+            const recipe = RECIPES.find(r => r.id === recipeId);
+            if (!recipe) return;
+            const order = game.orders.find(o => o.recipeId === recipeId && o.status === 'waiting');
+            if (!order) { addNotification('❌ Tidak ada pesanan', '#ff6b6b'); return; }
+            if (game.cooking) { addNotification('⏳ Sedang memasak!', '#ff6b6b'); return; }
+            
+            game.cooking = {
+                recipeId: recipeId,
+                progress: 0,
+                maxProgress: recipe.time * 2.5,
+                ingredients: [],
+                requiredIngredients: [...recipe.ingredients],
+                step: 0
+            };
+            order.status = 'cooking';
+            game.chef.emotion = '😤';
+            game.chef.armAngle = -0.5;
+            addNotification(`🔪 Memasak ${recipe.emoji} ${recipe.name}`, '#6bc8ff');
+        }
+
+        function addIngredientToCooking(ingredient) {
+            if (!game.cooking) { addNotification('❌ Pilih resep dulu!', '#ff6b6b'); return; }
+            const required = game.cooking.requiredIngredients;
+            if (game.cooking.ingredients.includes(ingredient)) { addNotification(`⚠️ ${ingredient} sudah ada`, '#ffd700'); return; }
+            if (!required.includes(ingredient)) { addNotification(`❌ ${ingredient} tidak dibutuhkan`, '#ff6b6b'); return; }
+            
+            game.cooking.ingredients.push(ingredient);
+            game.cooking.progress += 5;
+            game.chef.armAngle = -0.9;
+            game.chef.emotion = '😤';
+            game.chef.hatBounce = 3;
+            const ingEmoji = ingredientMap[ingredient] || '🍽️';
+            addNotification(`✅ +${ingEmoji} ${ingredient}`, '#6bffb8');
+            
+            for (let i = 0; i < 12; i++) {
+                game.particles.push({
+                    x: CANVAS_W/2 + (Math.random()-0.5)*60,
+                    y: CANVAS_H/2 - 30 + (Math.random()-0.5)*40,
+                    vx: (Math.random()-0.5)*4,
+                    vy: (Math.random()-0.5)*4 - 2,
+                    life: 20 + Math.random()*20,
+                    maxLife: 40,
+                    size: 3 + Math.random()*5,
+                    color: `hsl(${40+Math.random()*30}, 100%, ${60+Math.random()*30}%)`,
+                    emoji: Math.random() > 0.7 ? '✨' : null
+                });
+            }
+            
+            // ===== AUTO-COOKING: Jika semua bahan lengkap, langsung selesaikan =====
+            if (game.cooking.ingredients.length === required.length) {
+                // Mulai proses auto-cooking dengan progress cepat
+                game.cooking.autoCooking = true;
+                addNotification('🔥 Semua bahan lengkap! Memasak...', '#6bffb8');
+            }
+        }
+
+        // ===== FUNGSI COMPLETE COOKING (AUTO) =====
+        function completeCooking() {
+            if (!game.cooking) return;
+            const recipe = RECIPES.find(r => r.id === game.cooking.recipeId);
+            if (!recipe) return;
+            
+            const order = game.orders.find(o => o.recipeId === game.cooking.recipeId && o.status === 'cooking');
+            if (order) {
+                order.status = 'done';
+                game.completedOrders++;
+                game.combos++;
+                if (game.combos > game.maxCombo) game.maxCombo = game.combos;
+                const bonus = Math.floor(game.combos / 3) * 2;
+                const totalGold = order.goldReward + bonus;
+                game.gold += totalGold;
+                game.stars += order.starReward;
+                game.score += 10 + bonus;
+                game.chef.emotion = '😋';
+                game.chef.holding = recipe.emoji;
+                game.chef.armAngle = -0.3;
+                game.chef.hatBounce = 5;
+                
+                // Celebration particles
+                for (let i = 0; i < 50; i++) {
+                    game.particles.push({
+                        x: CANVAS_W/2 + (Math.random()-0.5)*160,
+                        y: CANVAS_H/2 - 60 + (Math.random()-0.5)*100,
+                        vx: (Math.random()-0.5)*8,
+                        vy: (Math.random()-0.5)*8 - 3,
+                        life: 30 + Math.random()*30,
+                        maxLife: 60,
+                        size: 3 + Math.random()*7,
+                        color: `hsl(${Math.random()*360}, 100%, ${60+Math.random()*30}%)`,
+                        emoji: Math.random() > 0.5 ? '✨' : null
+                    });
+                }
+                addNotification(`🎉 ${recipe.emoji} Selesai! +${totalGold}💰 ${bonus > 0 ? '🔥 Combo!' : ''}`, '#6bffb8');
+                game.cooking = null;
+                updateUI();
+                
+                if (game.completedOrders >= 7 + game.level * 2) {
+                    levelComplete();
+                }
+            }
+        }
+
+        function cancelCooking() {
+            if (game.cooking) {
+                const order = game.orders.find(o => o.recipeId === game.cooking.recipeId && o.status === 'cooking');
+                if (order) order.status = 'waiting';
+                game.cooking = null;
+                game.chef.emotion = '😐';
+                game.combos = 0;
+                addNotification('❌ Masakan dibatalkan', '#ff6b6b');
+            }
+        }
+
+        // ========== UPDATE ==========
+        function update() {
+            if (!game.running || game.paused) return;
+
+            game.frame++;
+
+            if (game.frame % 60 === 0) {
+                game.timer--;
+                if (game.timer <= 0) { gameOver(); return; }
+                updateUI();
+            }
+
+            game.orderTimer++;
+            const interval = Math.max(28, game.orderInterval - game.level * 2);
+            if (game.orderTimer >= interval) {
+                game.orderTimer = 0;
+                if (game.orders.length < game.maxOrders + Math.floor(game.level / 2)) {
+                    generateOrder();
+                }
+            }
+
+            for (let i = game.orders.length - 1; i >= 0; i--) {
+                const order = game.orders[i];
+                if (order.status === 'waiting' || order.status === 'cooking') {
+                    order.timeLeft -= 1/60;
+                    if (order.timeLeft <= 0) {
+                        order.status = 'failed';
+                        game.failedOrders++;
+                        game.hp--;
+                        game.combos = 0;
+                        game.chef.emotion = '😰';
+                        addNotification(`❌ ${order.emoji} ${order.name} gagal!`, '#ff6b6b');
+                        game.orders.splice(i, 1);
+                        if (game.cooking && game.cooking.recipeId === order.recipeId) game.cooking = null;
+                        if (game.hp <= 0) { gameOver(); return; }
+                        updateUI();
+                    }
+                }
+                if (order.status === 'done') {
+                    order.doneTimer = (order.doneTimer || 0) + 1;
+                    if (order.doneTimer > 20) {
+                        game.orders.splice(i, 1);
+                        if (!game.orders.some(o => o.status === 'done')) {
+                            game.chef.holding = null;
+                        }
+                    }
+                }
+            }
+
+            // ===== UPDATE COOKING - AUTO PROGRESS =====
+            if (game.cooking) {
+                const recipe = RECIPES.find(r => r.id === game.cooking.recipeId);
+                if (recipe) {
+                    const allIngredientsAdded = game.cooking.ingredients.length === game.cooking.requiredIngredients.length;
+                    
+                    if (allIngredientsAdded) {
+                        // ===== AUTO-COOKING: Progress berjalan cepat =====
+                        game.cooking.progress += 1.2; // Progress cepat
+                        game.chef.cookingAnim = Math.sin(game.frame * 0.07) * 0.3;
+                        game.chef.hatBounce = Math.sin(game.frame * 0.08) * 1;
+                        
+                        // ===== OTOMATIS SELESAI saat progress penuh =====
+                        if (game.cooking.progress >= game.cooking.maxProgress) {
+                            completeCooking(); // ← LANGSUNG DIPANGGIL, tidak perlu klik!
+                        }
+                    } else {
+                        // Progress lambat jika bahan belum lengkap
+                        game.cooking.progress += 0.1;
+                    }
+                }
+            }
+
+            // Chef movement
+            const dx = game.chef.targetX - game.chef.x;
+            const dy = game.chef.targetY - game.chef.y;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            if (dist > 2) {
+                const speed = 3.5;
+                game.chef.x += (dx / dist) * speed;
+                game.chef.y += (dy / dist) * speed;
+                game.chef.walkCycle += 0.12;
+                game.chef.angle = Math.atan2(dy, dx);
+            } else {
+                game.chef.walkCycle *= 0.9;
+            }
+
+            if (game.chef.armAngle > -0.05) game.chef.armAngle -= 0.03;
+            else if (game.chef.armAngle < -0.1) game.chef.armAngle += 0.03;
+            if (game.chef.hatBounce > 0.1) game.chef.hatBounce *= 0.92;
+            else game.chef.hatBounce = 0;
+
+            game.chef.blink = (game.chef.blink + 1) % 200;
+
+            for (let i = game.particles.length - 1; i >= 0; i--) {
+                const p = game.particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.04;
+                p.life--;
+                if (p.life <= 0) game.particles.splice(i, 1);
+            }
+
+            for (let i = game.notifications.length - 1; i >= 0; i--) {
+                const n = game.notifications[i];
+                n.life--;
+                n.y -= 0.3;
+                if (n.life <= 0) game.notifications.splice(i, 1);
+            }
+
+            updateUI();
+        }
+
+        // ========== DRAW ==========
+        function draw() {
+            ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+            // Background
+            const wallGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_H * 0.5);
+            wallGrad.addColorStop(0, '#1a1218');
+            wallGrad.addColorStop(0.3, '#2a1a22');
+            wallGrad.addColorStop(0.6, '#221a20');
+            wallGrad.addColorStop(1, '#1a1018');
+            ctx.fillStyle = wallGrad;
+            ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+            // Floor
+            const floorGrad = ctx.createLinearGradient(0, CANVAS_H * 0.42, 0, CANVAS_H);
+            floorGrad.addColorStop(0, '#1a1015');
+            floorGrad.addColorStop(0.3, '#2a1a20');
+            floorGrad.addColorStop(0.7, '#1a1218');
+            floorGrad.addColorStop(1, '#0d0810');
+            ctx.fillStyle = floorGrad;
+            ctx.fillRect(0, CANVAS_H * 0.42, CANVAS_W, CANVAS_H * 0.58);
+
+            // Counter
+            const counterY = CANVAS_H - 185;
+            const counterH = 150;
+            
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.fillRect(12, counterY + 6, CANVAS_W - 24, counterH);
+            
+            const counterGrad = ctx.createLinearGradient(0, counterY, 0, counterY + counterH);
+            counterGrad.addColorStop(0, '#4a3a38');
+            counterGrad.addColorStop(0.15, '#5a4a48');
+            counterGrad.addColorStop(0.4, '#4a3a38');
+            counterGrad.addColorStop(0.7, '#3a2a28');
+            counterGrad.addColorStop(1, '#2a1a18');
+            ctx.fillStyle = counterGrad;
+            ctx.fillRect(10, counterY, CANVAS_W - 20, counterH);
+            ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(10, counterY, CANVAS_W - 20, counterH);
+            
+            ctx.fillStyle = 'rgba(255,255,255,0.05)';
+            ctx.fillRect(14, counterY, CANVAS_W - 28, 4);
+
+            // Stove
+            const stoveX = CANVAS_W / 2 - 60;
+            const stoveY = counterY + 14;
+            ctx.fillStyle = '#2a1a18';
+            ctx.fillRect(stoveX, stoveY, 120, 64);
+            ctx.strokeStyle = 'rgba(255,100,50,0.08)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(stoveX, stoveY, 120, 64);
+            
+            for (let i = 0; i < 2; i++) {
+                const rx = stoveX + 24 + i * 62;
+                const ry = stoveY + 20;
+                const isOn = game.cooking && (i === 0);
+                ctx.fillStyle = isOn ? 'rgba(255,100,50,0.2)' : 'rgba(255,255,255,0.02)';
+                ctx.beginPath();
+                ctx.arc(rx, ry, 20, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = isOn ? 'rgba(255,100,50,0.25)' : 'rgba(255,255,255,0.04)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                if (isOn) {
+                    ctx.shadowColor = '#ff6b3a';
+                    ctx.shadowBlur = 40;
+                    ctx.fillStyle = 'rgba(255,100,50,0.06)';
+                    ctx.beginPath();
+                    ctx.arc(rx, ry, 28, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            }
+
+            // Cooking Pot
+            if (game.cooking) {
+                const potX = CANVAS_W / 2;
+                const potY = counterY + 24;
+                const recipe = RECIPES.find(r => r.id === game.cooking.recipeId);
+                const prog = game.cooking.progress / game.cooking.maxProgress;
+                
+                ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                ctx.beginPath();
+                ctx.ellipse(potX, potY + 36, 38, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                const potGrad = ctx.createLinearGradient(potX - 34, potY, potX + 34, potY);
+                potGrad.addColorStop(0, '#3a3a3a');
+                potGrad.addColorStop(0.15, '#5a5a5a');
+                potGrad.addColorStop(0.5, '#6a6a6a');
+                potGrad.addColorStop(0.85, '#5a5a5a');
+                potGrad.addColorStop(1, '#3a3a3a');
+                ctx.fillStyle = potGrad;
+                ctx.beginPath();
+                ctx.ellipse(potX, potY + 28, 36, 16, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#4a4a4a';
+                ctx.fillRect(potX - 34, potY + 4, 68, 26);
+                ctx.fillStyle = '#3a3a3a';
+                ctx.beginPath();
+                ctx.ellipse(potX, potY + 4, 36, 14, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#4a4a4a';
+                ctx.fillRect(potX - 40, potY + 12, 6, 14);
+                ctx.fillRect(potX + 34, potY + 12, 6, 14);
+                
+                if (recipe) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.15)';
+                    ctx.beginPath();
+                    ctx.ellipse(potX, potY + 6, 30, 12, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    let contentEmojis = game.cooking.ingredients.map(i => ingredientMap[i] || '').join(' ');
+                    ctx.font = '20px system-ui';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#fff';
+                    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                    ctx.shadowBlur = 8;
+                    ctx.fillText(contentEmojis || '🍲', potX, potY + 6);
+                    ctx.shadowBlur = 0;
+                    
+                    ctx.font = '34px system-ui';
+                    ctx.fillStyle = '#fff';
+                    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                    ctx.shadowBlur = 10;
+                    ctx.fillText(recipe.emoji, potX, potY - 2);
+                    ctx.shadowBlur = 0;
+                }
+                
+                // Bubble effect
+                if (prog > 0.1) {
+                    for (let i = 0; i < 8; i++) {
+                        const bx = potX + (Math.sin(game.frame * 0.04 + i * 1.8) * 22);
+                        const by = potY + 6 - Math.random() * 18 * Math.min(prog, 1);
+                        const size = 2 + Math.random() * 4;
+                        ctx.fillStyle = `rgba(255,255,255,${0.06 + Math.random() * 0.12})`;
+                        ctx.shadowColor = 'rgba(255,255,255,0.05)';
+                        ctx.shadowBlur = 6;
+                        ctx.beginPath();
+                        ctx.arc(bx, by, size, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.shadowBlur = 0;
+                    }
+                }
+                
+                // Steam
+                if (prog > 0.2) {
+                    for (let i = 0; i < 6; i++) {
+                        const sx = potX + (Math.sin(game.frame * 0.035 + i * 2.2) * 20);
+                        const sy = potY - 10 - i * 12 + Math.sin(game.frame * 0.05 + i) * 5;
+                        ctx.globalAlpha = 0.12 - i * 0.018;
+                        ctx.fillStyle = '#fff';
+                        ctx.shadowColor = '#fff';
+                        ctx.shadowBlur = 20;
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, 7 + i * 2.5 + Math.sin(game.frame * 0.03 + i) * 1.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.shadowBlur = 0;
+                    }
+                    ctx.globalAlpha = 1;
+                }
+                
+                // Progress bar dengan label
+                ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                ctx.fillRect(potX - 34, potY + 36, 68, 7);
+                const progColor = prog > 0.7 ? '#6bffb8' : prog > 0.4 ? '#ffd700' : '#ff6b6b';
+                ctx.fillStyle = progColor;
+                ctx.shadowColor = progColor;
+                ctx.shadowBlur = 8;
+                ctx.fillRect(potX - 34, potY + 36, 68 * Math.min(prog, 1), 7);
+                ctx.shadowBlur = 0;
+                
+                ctx.fillStyle = 'rgba(200,195,230,0.2)';
+                ctx.font = '7px system-ui';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(Math.round(prog * 100) + '%', potX, potY + 34);
+            }
+
+            // Chef
+            const c = game.chef;
+            const px = c.x;
+            const py = c.y;
+            
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.beginPath();
+            ctx.ellipse(px, py + 46, 30, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Body
+            const bodyGrad = ctx.createLinearGradient(px - 22, py, px + 22, py);
+            bodyGrad.addColorStop(0, '#2a3a5a');
+            bodyGrad.addColorStop(0.15, '#4a6a8a');
+            bodyGrad.addColorStop(0.4, '#5a7a9a');
+            bodyGrad.addColorStop(0.6, '#5a7a9a');
+            bodyGrad.addColorStop(0.85, '#4a6a8a');
+            bodyGrad.addColorStop(1, '#2a3a5a');
+            ctx.fillStyle = bodyGrad;
+            ctx.fillRect(px - 22, py - 6, 44, 46);
+            
+            // Apron
+            const apronGrad = ctx.createLinearGradient(px, py + 2, px, py + 34);
+            apronGrad.addColorStop(0, '#f5f5f5');
+            apronGrad.addColorStop(0.4, '#e8e8e8');
+            apronGrad.addColorStop(0.7, '#d8d8d8');
+            apronGrad.addColorStop(1, '#c8c8c8');
+            ctx.fillStyle = apronGrad;
+            ctx.fillRect(px - 16, py + 4, 32, 30);
+            ctx.fillStyle = 'rgba(0,0,0,0.05)';
+            ctx.fillRect(px - 8, py + 16, 16, 10);
+
+            // Head
+            const headGrad = ctx.createRadialGradient(px - 4, py - 20, 4, px, py - 12, 20);
+            headGrad.addColorStop(0, '#f5e8d8');
+            headGrad.addColorStop(0.4, '#e8d5c0');
+            headGrad.addColorStop(0.7, '#dcc8b0');
+            headGrad.addColorStop(1, '#d4b8a0');
+            ctx.fillStyle = headGrad;
+            ctx.beginPath();
+            ctx.arc(px, py - 12, 20, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Chef Hat
+            const hatBounce = c.hatBounce || 0;
+            const hatY = py - 36 + hatBounce * 0.5;
+            ctx.fillStyle = '#f5f5f5';
+            ctx.beginPath();
+            ctx.ellipse(px, hatY + 4, 22, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(px - 16, hatY - 2, 32, 8);
+            ctx.fillRect(px - 20, hatY, 40, 4);
+            ctx.fillStyle = '#f8f8f8';
+            ctx.beginPath();
+            ctx.arc(px, hatY - 2, 18, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Face
+            const isBlinking = c.blink > 190;
+            const eyeY = py - 16;
+            
+            ctx.fillStyle = '#2a1a0a';
+            if (!isBlinking) {
+                ctx.beginPath();
+                ctx.arc(px - 7, eyeY, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(px + 7, eyeY, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(px - 6, eyeY - 1.5, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(px + 8, eyeY - 1.5, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Mouth
+            ctx.strokeStyle = '#8a6a4a';
+            ctx.lineWidth = 1.5;
+            if (c.emotion === '😊') {
+                ctx.beginPath();
+                ctx.arc(px, py - 7, 8, 0.1, Math.PI - 0.1);
+                ctx.stroke();
+            } else if (c.emotion === '😤') {
+                ctx.beginPath();
+                ctx.arc(px, py - 5, 7, 0, Math.PI);
+                ctx.stroke();
+            } else if (c.emotion === '😋') {
+                ctx.beginPath();
+                ctx.arc(px, py - 5, 9, 0.1, Math.PI - 0.1);
+                ctx.stroke();
+                ctx.fillStyle = '#ff6b6b';
+                ctx.beginPath();
+                ctx.arc(px, py - 4, 6, 0, Math.PI);
+                ctx.fill();
+            } else {
+                ctx.beginPath();
+                ctx.arc(px, py - 6, 6, 0, Math.PI);
+                ctx.stroke();
+            }
+
+            // Arms
+            const armSwing = Math.sin(c.walkCycle) * 6;
+            ctx.strokeStyle = '#e8d5c0';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(px - 20, py + 2);
+            ctx.lineTo(px - 28 - armSwing * 0.6, py + 18 + Math.sin(c.walkCycle * 0.5) * 3);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(px + 20, py + 2);
+            const rArmY = py + 18 + c.armAngle * 12 + Math.sin(c.walkCycle * 0.5) * 3;
+            const rArmX = px + 28 + Math.sin(c.walkCycle) * 4;
+            ctx.lineTo(rArmX, rArmY);
+            ctx.stroke();
+
+            // Holding
+            if (c.holding) {
+                ctx.font = '32px system-ui';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = '#ffd700';
+                ctx.shadowBlur = 25;
+                ctx.fillText(c.holding, rArmX + 10, rArmY - 4);
+                ctx.shadowBlur = 0;
+            }
+
+            // Legs
+            ctx.strokeStyle = '#2a2a3a';
+            ctx.lineWidth = 7;
+            const legSwing = Math.sin(c.walkCycle) * 8;
+            ctx.beginPath();
+            ctx.moveTo(px - 9, py + 40);
+            ctx.lineTo(px - 11 + legSwing, py + 54);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(px + 9, py + 40);
+            ctx.lineTo(px + 11 - legSwing, py + 54);
+            ctx.stroke();
+
+            // Orders
+            const orderY = 16;
+            let orderX = 12;
+            const orderW = 54;
+            const orderH = 58;
+            
+            ctx.fillStyle = 'rgba(0,0,0,0.6)';
+            ctx.fillRect(6, orderY - 4, CANVAS_W - 12, 66);
+            ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+            ctx.lineWidth = 0.5;
+            ctx.strokeRect(6, orderY - 4, CANVAS_W - 12, 66);
+            
+            for (const order of game.orders) {
+                if (order.status === 'failed') continue;
+                const x = orderX;
+                const y = orderY + 1;
+                
+                const isActive = game.cooking && game.cooking.recipeId === order.recipeId;
+                const isDone = order.status === 'done';
+                
+                ctx.fillStyle = isDone ? 'rgba(100,255,150,0.12)' : 
+                               isActive ? 'rgba(100,200,255,0.12)' : 'rgba(255,255,255,0.02)';
+                ctx.fillRect(x, y, orderW, orderH);
+                ctx.strokeStyle = isDone ? 'rgba(100,255,150,0.15)' : 
+                                  isActive ? 'rgba(100,200,255,0.15)' : 'rgba(255,255,255,0.03)';
+                ctx.lineWidth = 0.5;
+                ctx.strokeRect(x, y, orderW, orderH);
+                
+                ctx.font = '22px system-ui';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillText(order.emoji, x + orderW/2, y + 2);
+                
+                ctx.font = '7px system-ui';
+                ctx.fillStyle = isDone ? '#6bffb8' : 'rgba(200,195,230,0.4)';
+                ctx.fillText(order.name.substring(0, 7), x + orderW/2, y + 24);
+                
+                if (!isDone) {
+                    const timePercent = order.timeLeft / order.timeLimit;
+                    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                    ctx.fillRect(x + 4, y + orderH - 7, orderW - 8, 4);
+                    ctx.fillStyle = timePercent > 0.3 ? '#6bffb8' : '#ff6b6b';
+                    ctx.fillRect(x + 4, y + orderH - 7, (orderW - 8) * timePercent, 4);
+                } else {
+                    ctx.font = '10px system-ui';
+                    ctx.fillStyle = '#6bffb8';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('✅', x + orderW/2, y + orderH - 8);
+                }
+                
+                orderX += orderW + 5;
+                if (orderX > CANVAS_W - orderW - 10) break;
+            }
+
+            // Ingredients
+            const ingY = CANVAS_H - 92;
+            const ingSize = 44;
+            const ingGap = 4;
+            const ingPerRow = Math.floor((CANVAS_W - 20) / (ingSize + ingGap));
+            
+            ctx.fillStyle = 'rgba(255,215,0,0.2)';
+            ctx.font = 'bold 10px system-ui';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText('🧂 Bahan-bahan (klik untuk masak)', 10, ingY - 18);
+            
+            const startX = 10;
+            const startY = ingY;
+            
+            for (let i = 0; i < Math.min(game.ingredients.length, 16); i++) {
+                const ing = game.ingredients[i];
+                const col = i % ingPerRow;
+                const row = Math.floor(i / ingPerRow);
+                const ix = startX + col * (ingSize + ingGap);
+                const iy = startY + row * (ingSize + ingGap);
+                
+                if (ix + ingSize > CANVAS_W - 10) break;
+                if (iy + ingSize > CANVAS_H - 10) break;
+                
+                const isUsed = game.cooking && game.cooking.ingredients.includes(ing);
+                const isRequired = game.cooking && game.cooking.requiredIngredients.includes(ing);
+                const ingObj = INGREDIENTS.find(i => i.id === ing);
+                
+                ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                ctx.shadowBlur = 10;
+                
+                let bgColor = 'rgba(30,30,50,0.85)';
+                let borderColor = 'rgba(255,255,255,0.1)';
+                if (isUsed) {
+                    bgColor = 'rgba(100,255,150,0.25)';
+                    borderColor = 'rgba(100,255,150,0.4)';
+                } else if (isRequired) {
+                    bgColor = 'rgba(100,200,255,0.2)';
+                    borderColor = 'rgba(100,200,255,0.3)';
+                }
+                
+                ctx.fillStyle = bgColor;
+                ctx.fillRect(ix, iy, ingSize, ingSize);
+                ctx.shadowBlur = 0;
+                
+                ctx.strokeStyle = borderColor;
+                ctx.lineWidth = isUsed ? 2 : 1;
+                ctx.strokeRect(ix, iy, ingSize, ingSize);
+                
+                ctx.fillStyle = 'rgba(255,255,255,0.03)';
+                ctx.fillRect(ix + 2, iy + 2, ingSize - 4, 3);
+                
+                ctx.shadowColor = 'rgba(0,0,0,0.3)';
+                ctx.shadowBlur = 4;
+                ctx.font = '28px system-ui';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#fff';
+                ctx.fillText(ingObj ? ingObj.emoji : '🍽️', ix + ingSize/2, iy + ingSize/2 - 2);
+                ctx.shadowBlur = 0;
+                
+                ctx.fillStyle = isUsed ? 'rgba(100,255,150,0.6)' : 'rgba(200,195,230,0.5)';
+                ctx.font = 'bold 7px system-ui';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(ingObj ? ingObj.name : ing, ix + ingSize/2, iy + ingSize - 3);
+                
+                if (isUsed) {
+                    ctx.fillStyle = 'rgba(100,255,150,0.5)';
+                    ctx.font = '6px system-ui';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'top';
+                    ctx.fillText('✓', ix + ingSize - 8, iy + 2);
+                }
+                if (isRequired && !isUsed) {
+                    ctx.fillStyle = 'rgba(100,200,255,0.3)';
+                    ctx.font = '6px system-ui';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'top';
+                    ctx.fillText('★', ix + ingSize - 8, iy + 2);
+                }
+            }
+
+            // Particles
+            for (const p of game.particles) {
+                const alpha = p.life / p.maxLife;
+                ctx.globalAlpha = alpha;
+                if (p.emoji) {
+                    ctx.font = `${p.size * 2}px system-ui`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(p.emoji, p.x, p.y);
+                } else {
+                    ctx.fillStyle = p.color || '#ffd700';
+                    ctx.shadowColor = p.color || '#ffd700';
+                    ctx.shadowBlur = 15;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            // Notifications
+            for (const n of game.notifications) {
+                const alpha = n.life / n.maxLife;
+                ctx.globalAlpha = alpha;
+                const tw = ctx.measureText(n.text).width || 120;
+                const nx = CANVAS_W/2 - tw/2 - 24;
+                const ny = n.y - 14;
+                
+                ctx.fillStyle = 'rgba(0,0,0,0.8)';
+                ctx.fillRect(nx, ny, tw + 48, 32);
+                ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+                ctx.lineWidth = 0.5;
+                ctx.strokeRect(nx, ny, tw + 48, 32);
+                
+                ctx.font = '14px system-ui';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = n.color || '#f0edff';
+                ctx.fillText(n.text, CANVAS_W/2, n.y + 2);
+                ctx.globalAlpha = 1;
+            }
+
+            // HP Bar
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.fillRect(CANVAS_W - 125, 10, 105, 22);
+            
+            ctx.font = '9px system-ui';
+            ctx.fillStyle = 'rgba(200,195,230,0.4)';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('❤️ HP', CANVAS_W - 120, 21);
+            
+            ctx.fillStyle = 'rgba(255,255,255,0.08)';
+            ctx.fillRect(CANVAS_W - 78, 14, 46, 14);
+            const hpPercent = game.hp / game.maxHp;
+            ctx.fillStyle = hpPercent > 0.4 ? '#6bffb8' : '#ff6b6b';
+            ctx.shadowColor = hpPercent > 0.4 ? '#6bffb8' : '#ff6b6b';
+            ctx.shadowBlur = 6;
+            ctx.fillRect(CANVAS_W - 78, 14, 46 * hpPercent, 14);
+            ctx.shadowBlur = 0;
+            
+            // Combo
+            if (game.combos > 1) {
+                ctx.fillStyle = 'rgba(255,200,50,0.15)';
+                ctx.fillRect(CANVAS_W - 125, 36, 105, 18);
+                ctx.fillStyle = '#ffd700';
+                ctx.font = 'bold 10px system-ui';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🔥 Combo x' + game.combos, CANVAS_W - 72, 45);
+            }
+
+            // Timer
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.fillRect(CANVAS_W/2 - 35, CANVAS_H - 52, 70, 30);
+            ctx.font = 'bold 18px system-ui';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = game.timer < 10 ? '#ff6b6b' : 'rgba(200,195,230,0.8)';
+            ctx.shadowColor = game.timer < 10 ? '#ff6b6b' : 'transparent';
+            ctx.shadowBlur = game.timer < 10 ? 15 : 0;
+            ctx.fillText(Math.ceil(game.timer) + 's', CANVAS_W/2, CANVAS_H - 37);
+            ctx.shadowBlur = 0;
+
+            // Paused
+            if (game.paused) {
+                ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+                ctx.fillStyle = '#f0edff';
+                ctx.font = 'bold 40px system-ui';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('⏸', CANVAS_W/2, CANVAS_H/2 - 14);
+                ctx.font = '16px system-ui';
+                ctx.fillStyle = 'rgba(200,195,230,0.3)';
+                ctx.fillText('Dijeda', CANVAS_W/2, CANVAS_H/2 + 36);
+            }
+
+            // Start
+            if (!game.running && !document.getElementById('gameOverModal').classList.contains('active') && 
+                !document.getElementById('levelCompleteModal').classList.contains('active')) {
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+                ctx.fillStyle = '#f0edff';
+                ctx.font = 'bold 36px system-ui';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('👨‍🍳', CANVAS_W/2, CANVAS_H/2 - 46);
+                ctx.font = '24px system-ui';
+                ctx.fillStyle = 'rgba(200,195,230,0.8)';
+                ctx.fillText('Chef Premium', CANVAS_W/2, CANVAS_H/2 + 10);
+                ctx.font = '13px system-ui';
+                ctx.fillStyle = 'rgba(200,195,230,0.2)';
+                ctx.fillText('Tap untuk mulai memasak', CANVAS_W/2, CANVAS_H/2 + 52);
+            }
+        }
+
+        // ========== UI UPDATE ==========
+        function updateUI() {
+            goldSpan.textContent = game.gold;
+            starSpan.textContent = game.stars;
+            levelSpan.textContent = game.level;
+            hpSpan.textContent = game.hp;
+            timerSpan.textContent = Math.ceil(game.timer);
+        }
+
+        // ========== GAME LOOP ==========
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ========== CANVAS EVENTS ==========
+        function handleCanvasClick(e) {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            
+            let clientX, clientY;
+            if (e.touches) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            
+            const cx = (clientX - rect.left) * scaleX;
+            const cy = (clientY - rect.top) * scaleY;
+            
+            if (!game.running) { startGame(); return; }
+            if (game.paused) return;
+
+            // Check ingredients
+            const ingY = CANVAS_H - 92;
+            const ingSize = 44;
+            const ingGap = 4;
+            const ingPerRow = Math.floor((CANVAS_W - 20) / (ingSize + ingGap));
+            const startX = 10;
+            const startY = ingY;
+            
+            for (let i = 0; i < Math.min(game.ingredients.length, 16); i++) {
+                const col = i % ingPerRow;
+                const row = Math.floor(i / ingPerRow);
+                const ix = startX + col * (ingSize + ingGap);
+                const iy = startY + row * (ingSize + ingGap);
+                
+                if (cx >= ix && cx <= ix + ingSize && cy >= iy && cy <= iy + ingSize) {
+                    const ing = game.ingredients[i];
+                    if (game.cooking) {
+                        addIngredientToCooking(ing);
+                        game.chef.targetX = CANVAS_W / 2;
+                        game.chef.targetY = CANVAS_H - 180;
+                    } else {
+                        const matching = RECIPES.filter(r => r.ingredients.includes(ing));
+                        const order = game.orders.find(o => 
+                            matching.some(r => r.id === o.recipeId) && o.status === 'waiting'
+                        );
+                        if (order) {
+                            startCooking(order.recipeId);
+                            game.chef.targetX = CANVAS_W / 2;
+                            game.chef.targetY = CANVAS_H - 180;
+                        } else {
+                            addNotification(`❌ Tidak ada pesanan dengan ${ing}`, '#ff6b6b');
+                        }
+                    }
+                    return;
+                }
+            }
+
+            // Click cooking area -> cancel
+            if (game.cooking && cx > CANVAS_W/2 - 70 && cx < CANVAS_W/2 + 70 && 
+                cy > CANVAS_H/2 - 80 && cy < CANVAS_H/2 + 20) {
+                cancelCooking();
+                return;
+            }
+
+            // Move chef
+            game.chef.targetX = Math.max(30, Math.min(CANVAS_W - 30, cx));
+            game.chef.targetY = Math.max(CANVAS_H - 250, Math.min(CANVAS_H - 100, cy));
+        }
+
+        canvas.addEventListener('click', handleCanvasClick);
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            handleCanvasClick(e);
+        }, { passive: false });
+
+        // ========== CONTROLS ==========
+        document.getElementById('pauseBtn').addEventListener('click', () => {
+            if (!game.running) return;
+            game.paused = !game.paused;
+            document.getElementById('pauseBtn').textContent = game.paused ? '▶ Lanjut' : '⏸ Jeda';
+        });
+        document.getElementById('pauseBtn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (!game.running) return;
+            game.paused = !game.paused;
+            document.getElementById('pauseBtn').textContent = game.paused ? '▶ Lanjut' : '⏸ Jeda';
+        });
+
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            if (game.running) { if (confirm('Mulai ulang?')) startGame(); } else startGame();
+        });
+        document.getElementById('restartBtn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (game.running) { if (confirm('Mulai ulang?')) startGame(); } else startGame();
+        });
+
+        // ===== PERUBAHAN: Tombol "Tambah Bahan" =====
+        document.getElementById('actionBtn').addEventListener('click', () => {
+            if (!game.running || game.paused) return;
+            if (game.cooking) {
+                // Tambahkan bahan yang kurang secara otomatis
+                const missing = game.cooking.requiredIngredients.filter(
+                    ing => !game.cooking.ingredients.includes(ing)
+                );
+                if (missing.length > 0) {
+                    addIngredientToCooking(missing[0]);
+                } else {
+                    // Jika semua bahan sudah lengkap, tunggu auto-cooking
+                    addNotification('⏳ Masakan sedang matang...', '#6bc8ff');
+                }
+            } else {
+                const order = game.orders.find(o => o.status === 'waiting');
+                if (order) {
+                    startCooking(order.recipeId);
+                    game.chef.targetX = CANVAS_W / 2;
+                    game.chef.targetY = CANVAS_H - 180;
+                } else {
+                    addNotification('❌ Tidak ada pesanan', '#ff6b6b');
+                }
+            }
+        });
+        document.getElementById('actionBtn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            document.getElementById('actionBtn').click();
+        });
+
+        // Recipe Modal
+        document.getElementById('hintBtn').addEventListener('click', () => {
+            const list = document.getElementById('recipeList');
+            list.innerHTML = '';
+            RECIPES.forEach(r => {
+                const div = document.createElement('div');
+                div.style.cssText = 'background:rgba(255,255,255,0.02);border-radius:8px;padding:6px 8px;border:1px solid rgba(255,255,255,0.02);';
+                const ings = r.ingredients.map(i => ingredientMap[i] || i).join(' ');
+                div.innerHTML = `<span style="font-size:18px;">${r.emoji}</span> <span style="font-weight:600;color:#f0edff;font-size:12px;">${r.name}</span><br><span style="font-size:9px;color:rgba(200,195,230,0.3);">${ings}</span>`;
+                list.appendChild(div);
+            });
+            document.getElementById('recipeModal').classList.add('active');
+        });
+        document.getElementById('closeRecipeBtn').addEventListener('click', () => {
+            document.getElementById('recipeModal').classList.remove('active');
+        });
+        document.getElementById('recipeModal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) document.getElementById('recipeModal').classList.remove('active');
+        });
+
+        document.getElementById('playAgainBtn').addEventListener('click', startGame);
+        document.getElementById('playAgainBtn').addEventListener('touchstart', (e) => { e.preventDefault(); startGame(); });
+        document.getElementById('nextLevelBtn').addEventListener('click', nextLevel);
+        document.getElementById('nextLevelBtn').addEventListener('touchstart', (e) => { e.preventDefault(); nextLevel(); });
+
+        // Keyboard
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'p' || e.key === 'P') {
+                if (game.running) {
+                    game.paused = !game.paused;
+                    document.getElementById('pauseBtn').textContent = game.paused ? '▶ Lanjut' : '⏸ Jeda';
+                }
+            }
+            if (e.key === ' ' || e.key === 'Space') {
+                e.preventDefault();
+                document.getElementById('actionBtn').click();
+            }
+            if (e.key === 'r' || e.key === 'R') {
+                if (game.running) { if (confirm('Mulai ulang?')) startGame(); } else startGame();
+            }
+        });
+
+        // ========== START ==========
+        startGame();
+        gameLoop();
+
+        console.log('👨‍🍳 Chef Master loaded! AUTO-COOKING: Bahan lengkap → otomatis matang!');
+        console.log('📖 20+ resep, 17 bahan, gameplay mulus seperti game rating tinggi!');
+    })();
+</script>
+</body>
+</html>
